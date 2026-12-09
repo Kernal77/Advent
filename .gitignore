@@ -1,0 +1,13 @@
+# Exclude the legacy directory (including advent1977_porting_workflows.md) from Git and GitHub
+legacy/
+/legacy/
+
+# Local save-game state file
+savegame.json
+
+# Compiled Go binaries and test artifacts
+advent
+advent.exe
+*.exe
+*.test
+*.out
