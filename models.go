@@ -181,6 +181,7 @@ const (
 	LocSmallChamber       = 9   // Chamber beneath the grate
 	LocDebrisRoom         = 11  // Debris room with the XYZZY note
 	LocHallOfMists        = 15  // Hall of Mists
+	LocShellRoom          = 105 // Shell room, where the clam's pearl appears
 	LocFissureEast        = 17  // East bank of the fissure
 	LocHallOfMountainKing = 19  // Hall of the Mountain King
 	LocY2                 = 33  // "Y2" room

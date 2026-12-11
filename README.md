@@ -100,14 +100,17 @@ are the foundation for the remaining gameplay modules:
 | `models.go` | Core data structures, constants, and mutable `Game` state |
 | `parser_dat.go` | Parser for all 12 sections of `advent.dat` and initial object setup |
 | `io.go` | Output engine: `speak`, `rspeak`, `pspeak`, `mspeak`, and room description selection |
+| `command.go` | Input scanner, vocabulary lookup, YES prompt, and command parser |
+| `inventory.go` | Object queries and placement helpers (`toting`, `here`, `at`, `carry`, `drop`, `move`, `juggle`, `dstroy`) |
+| `travel.go` | Room-to-room movement, conditional exits, `BACK`/`LOOK`/`CAVE`, and special travel rules 301–303 |
+| `verbs_objects.go` | Core object and mechanism verbs: `TAKE`, `DROP`, `THROW`, `OPEN`, `LOCK`, `LIGHT`, `EXTINGUISH`, and `WAVE` |
 | `advent.dat` | Embedded 350-point Crowther and Woods database |
 | `legacy/` | Local historical reference material; excluded from Git and not used by the build |
 
-The remaining gameplay layers follow the same incremental organization:
-`command.go` for input and vocabulary parsing, `inventory.go` for object state,
-`travel.go` for movement, the `verbs_*.go` files for action verbs, `ai.go` for
-dwarves and the pirate, `lamp_hints.go` for the lamp and hints, `endgame.go` for
-the closing sequence, and `scoring_save.go` for scoring and save/resume.
+The remaining gameplay layers follow the same incremental organization: the
+`verbs_*.go` files for the remaining action verbs, `ai.go` for dwarves and the
+pirate, `lamp_hints.go` for the lamp and hints, `endgame.go` for the closing
+sequence, and `scoring_save.go` for scoring and save/resume.
 
 ### Self-Contained Binary Design
 
@@ -134,7 +137,13 @@ Parser tests verify the section counts, room and object descriptions, travel
 encoding, forced-motion rooms, two-sided objects, hints, player classes, and the
 initial treasure count. Output tests verify message layout, blank-line handling,
 silent messages, random and magic messages, object property messages, and the
-long/short room-description selection rule.
+long/short room-description selection rule. Command and inventory tests cover
+vocabulary parsing, object lists, carrying limits, liquids, and darkness.
+Travel tests cover conditional exits, `BACK` history, and the special Plover
+passage and troll-bridge rules. Object-verb tests cover bird/cage/rod
+interactions, liquids, the Ming vase and pillow, grate and chain locking, the
+clam and pearl, the lamp, the fissure bridge, and throwing the axe or a
+treasure.
 
 ## Biography
 
@@ -147,3 +156,7 @@ Passionate about computing since 1984, I took my first steps with my very first 
 Over the years, I have broadened my technical background through continuous study, hands-on experimentation, and research into Unix and Linux systems, pairing C with the regular use of languages such as Python, Lua, Go, C#, and JavaScript. I enjoy dedicating my time to game development, retrogaming, and retrocomputing, exploring open-source libraries and frameworks to recreate classic atmospheres, mechanics, and sensations using modern tools.
 
 For years, GitHub has been my second home: I pour passion, attention to detail, and constant dedication into my repositories, sharing experiments, tools, and projects born from the desire to build and keep learning without ever stopping. For me, programming remains first and foremost a journey of discovery, where every project is an opportunity to dive deeper, organize ideas, and leave behind something useful and well-crafted.
+
+## License
+
+This project is distributed under the **BSD-2-Clause license**. See the [LICENSE](LICENSE) file for the full text.
