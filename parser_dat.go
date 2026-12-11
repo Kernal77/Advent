@@ -110,10 +110,11 @@ func ParseDatabase(data []byte) (*Database, error) {
 }
 
 // InitObjects initializes the mutable object state from the parsed database.
-// It copies PLAC/FIXD into PLACE/FIXED, marks unseen treasures with PROP = -1,
-// and computes TALLY.
+// It rebuilds the room object lists in the same order as the setup loop in
+// advent.for, copies PLAC/FIXD into PLACE/FIXED, marks unseen treasures with
+// PROP = -1, and computes TALLY.
 //
-// Ref: advent.for labels 1100-1200 and the DROP calls in the setup loop.
+// Ref: advent.for labels 1100-1200.
 func (g *Game) InitObjects() {
 	if g.DB == nil {
 		return
@@ -125,15 +126,39 @@ func (g *Game) InitObjects() {
 	for room := range g.RoomObjects {
 		g.RoomObjects[room] = nil
 	}
-
-	for obj := 1; obj <= MaxObjects; obj++ {
-		data := &g.DB.Objects[obj]
-		g.Place[obj] = data.InitialPlace
-		g.Fixed[obj] = data.InitialFixed
+	for obj := 0; obj <= MaxObjects; obj++ {
+		g.Place[obj] = 0
+		g.Fixed[obj] = 0
 		g.Prop[obj] = 0
+	}
 
-		// Ref: advent.for label 1200 - treasures are initially unseen.
-		if obj >= FirstTreasure && obj <= MaxTreasures && len(data.Inventory) > 0 {
+	// Ref: advent.for labels 1103-1106. The loop runs backwards and DROP
+	// prefixes each object, so the final room order is ascending. Two-sided
+	// objects are dropped first: the fixed side is prefixed before the primary
+	// side, leaving the primary side at the head of the list.
+	for i := 1; i <= MaxObjects; i++ {
+		obj := MaxObjects + 1 - i
+		data := &g.DB.Objects[obj]
+		if data.InitialFixed <= 0 {
+			continue
+		}
+		g.drop(obj+MaxObjects, data.InitialFixed)
+		g.drop(obj, data.InitialPlace)
+	}
+
+	// Ref: advent.for label 1107.
+	for i := 1; i <= MaxObjects; i++ {
+		obj := MaxObjects + 1 - i
+		data := &g.DB.Objects[obj]
+		g.Fixed[obj] = data.InitialFixed
+		if data.InitialPlace != 0 && data.InitialFixed <= 0 {
+			g.drop(obj, data.InitialPlace)
+		}
+	}
+
+	// Ref: advent.for label 1200 - treasures are initially unseen.
+	for obj := FirstTreasure; obj <= MaxTreasures; obj++ {
+		if len(g.DB.Objects[obj].Inventory) > 0 {
 			g.Prop[obj] = -1
 			g.Tally++
 		}

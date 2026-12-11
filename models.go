@@ -14,7 +14,10 @@ package main
 //     one place, and FIXED > 0 is the second location of a two-sided object.
 
 import (
+	"bufio"
+	"io"
 	"math/rand/v2"
+	"os"
 	"time"
 )
 
@@ -128,6 +131,42 @@ const (
 	ObjRug        = 62 // RUG
 	ObjSpices     = 63 // SPICES
 	ObjChain      = 64 // CHAIN
+)
+
+// Action verb IDs from section 4 of advent.dat, ordered exactly as the
+// dispatch tables at advent.for labels 4080 and 4090.
+const (
+	VerbTake       = 1  // TAKE / CARRY
+	VerbDrop       = 2  // DROP / RELEASE / THROW AWAY
+	VerbSay        = 3  // SAY / CHANT / SING
+	VerbOpen       = 4  // OPEN / UNLOCK
+	VerbNothing    = 5  // NOTHING
+	VerbLock       = 6  // LOCK / CLOSE
+	VerbLight      = 7  // LIGHT / ON
+	VerbExtinguish = 8  // EXTINGUISH / OFF
+	VerbWave       = 9  // WAVE / SHAKE / SWING
+	VerbCalm       = 10 // CALM / PLACATE / TAME
+	VerbWalk       = 11 // WALK / GO / FOLLOW
+	VerbKill       = 12 // ATTACK / KILL / FIGHT
+	VerbPour       = 13 // POUR
+	VerbEat        = 14 // EAT / DEVOUR
+	VerbDrink      = 15 // DRINK
+	VerbRub        = 16 // RUB
+	VerbThrow      = 17 // THROW / TOSS
+	VerbQuit       = 18 // QUIT
+	VerbFind       = 19 // FIND / WHERE
+	VerbInventory  = 20 // INVENTORY
+	VerbFeed       = 21 // FEED
+	VerbFill       = 22 // FILL
+	VerbBlast      = 23 // BLAST / DETONATE
+	VerbScore      = 24 // SCORE
+	VerbFoo        = 25 // FEE / FIE / FOE / FOO
+	VerbBrief      = 26 // BRIEF
+	VerbRead       = 27 // READ / PERUSE
+	VerbBreak      = 28 // BREAK / SHATTER
+	VerbWake       = 29 // WAKE / DISTURB
+	VerbSuspend    = 30 // SUSPEND / PAUSE / SAVE
+	VerbHours      = 31 // HOURS
 )
 
 // Room IDs used by the game rules. The full room text lives in advent.dat;
@@ -378,6 +417,22 @@ type Game struct {
 	// it with a fixed clock.
 	Now func() time.Time `json:"-"`
 
+	// Out is the destination for all SPEAK-family output. NewGame sets it to
+	// os.Stdout; tests may replace it with a buffer.
+	Out io.Writer `json:"-"`
+
+	// In is the source of player commands. NewGame sets it to os.Stdin; tests
+	// may replace it with a deterministic reader.
+	In io.Reader `json:"-"`
+
+	// input is the lazily created line scanner over In. It is deliberately
+	// unexported and excluded from saved games.
+	input *bufio.Scanner
+
+	// BlankLine is BLKLIN: when true, SPEAK prints a blank line before each
+	// message block. Commands that print inline messages temporarily clear it.
+	BlankLine bool `json:"-"`
+
 	// Loc is the player's current room (LOC).
 	Loc int
 
@@ -485,6 +540,11 @@ type Game struct {
 	// Turns is TURNS, the number of commands processed so far.
 	Turns int
 
+	// Verb is VERB, the action verb currently being analysed or executed. It is
+	// reset by the turn loop after each command and lets motion feedback know
+	// whether the player was searching for a remote object.
+	Verb int
+
 	// IWest is IWEST, the number of times the player typed WEST instead of W.
 	IWest int
 
@@ -517,11 +577,15 @@ type Game struct {
 }
 
 // NewGame returns a Game bound to db with the production random source and
-// clock. Callers may replace Rand and Now to obtain deterministic tests.
+// clock. Callers may replace Rand, Now, and Out to obtain deterministic tests.
 func NewGame(db *Database) *Game {
 	return &Game{
-		DB:   db,
-		Rand: stdRandom{},
-		Now:  time.Now,
+		DB:        db,
+		Rand:      stdRandom{},
+		Now:       time.Now,
+		Out:       os.Stdout,
+		In:        os.Stdin,
+		BlankLine: true,
+		AbbNum:    defaultAbbNum,
 	}
 }

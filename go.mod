@@ -1,3 +1,3 @@
-module github.com/RetroFloppy77/advent
+module github.com/Kernal77/advent
 
 go 1.27.4
