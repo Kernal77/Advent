@@ -1,6 +1,6 @@
-# Exclude the legacy directory (including advent1977_porting_workflows.md) from Git and GitHub
-legacy/
-/legacy/
+# Exclude the dev directory from Git and GitHub
+dev/
+/dev/
 
 # Local save-game state file
 savegame.json

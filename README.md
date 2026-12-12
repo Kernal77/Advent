@@ -13,13 +13,33 @@ Crowther in the mid-1970s. Don Woods expanded it at Stanford in 1976 and 1977,
 adding the scoring system, the fantasy setting, the dwarves and pirate, and many
 of the puzzles that became part of the classic adventure-game vocabulary. The
 350-point release preserved in this repository is the Crowther and Woods version
-written in FORTRAN IV for the PDP-10.
+written in FORTRAN IV for the PDP-10. The original 1977 source code and data
+files are included in the `legacy/` folder for reference, as described below.
 
 This project is a faithful Go port of that release. The original database keeps
 its complete message text, room numbers, object numbers, travel table, hints,
 and scoring tiers. The Go code preserves the original numeric identifiers rather
 than translating them into zero-based indexes, because many rules in
 `advent.for` refer directly to room and object numbers.
+
+## Original 1977 Source Code
+
+The `legacy/` folder now contains the original Crowther and Woods Colossal Cave
+Adventure project from 1977 (the 350-point version), preserved for historical
+reference. It is the PDP-10 FORTRAN source from which this Go port derives, and
+it is included in its original form:
+
+| File | Description |
+| --- | --- |
+| `legacy/advent.for` | Original FORTRAN IV source for the PDP-10 |
+| `legacy/advent.dat` | Original 350-point game database |
+| `legacy/advent.mic` | Original auxiliary data file |
+| `legacy/advent.readme` | Original readme distributed with the source |
+
+These files are kept as documentation of the game's origins and for
+cross-checking behavior. They are **not** used by the Go build and are not part
+of the executable; the Go port uses its own embedded copy of the database
+(`advent.dat` in the repository root).
 
 ## Behavioral Fidelity
 
@@ -105,7 +125,7 @@ are the foundation for the remaining gameplay modules:
 | `travel.go` | Room-to-room movement, conditional exits, `BACK`/`LOOK`/`CAVE`, and special travel rules 301–303 |
 | `verbs_objects.go` | Core object and mechanism verbs: `TAKE`, `DROP`, `THROW`, `OPEN`, `LOCK`, `LIGHT`, `EXTINGUISH`, and `WAVE` |
 | `advent.dat` | Embedded 350-point Crowther and Woods database |
-| `legacy/` | Local historical reference material; excluded from Git and not used by the build |
+| `legacy/` | Original 1977 Crowther and Woods 350-point project (FORTRAN source and data); historical reference only, not used by the build |
 
 The remaining gameplay layers follow the same incremental organization: the
 `verbs_*.go` files for the remaining action verbs, `ai.go` for dwarves and the
