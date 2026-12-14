@@ -1,3 +1,9 @@
+// Author: Stefano Peris
+// Email: stefanoperis.github@gmail.com
+// GitHub: @Kernal77
+//
+// Original Creators: Willie Crowther and Don Woods (Colossal Cave Adventure, 1977)
+
 package main
 
 // This file defines the core data model of the port. The original game keeps
@@ -570,7 +576,9 @@ type Game struct {
 	// HintUsed is HINTED, whether each hint has been used.
 	HintUsed [MaxHints + 1]bool
 
-	// SavedDay is SAVED: the day on which the game was suspended.
+	// SavedDay is SAVED: -1 for a normal game start, otherwise the day on which
+	// the game was suspended. The AI uses -1 to distinguish a fresh game from a
+	// restored one, exactly like the check at label 6001.
 	SavedDay int
 
 	// SavedMinute is SAVET: the minute of day at which the game was suspended.
@@ -580,7 +588,7 @@ type Game struct {
 // NewGame returns a Game bound to db with the production random source and
 // clock. Callers may replace Rand, Now, and Out to obtain deterministic tests.
 func NewGame(db *Database) *Game {
-	return &Game{
+	game := &Game{
 		DB:        db,
 		Rand:      stdRandom{},
 		Now:       time.Now,
@@ -588,5 +596,10 @@ func NewGame(db *Database) *Game {
 		In:        os.Stdin,
 		BlankLine: true,
 		AbbNum:    defaultAbbNum,
+		SavedDay:  -1,
 	}
+	game.InitDwarves()
+	game.InitLamp()
+	game.InitEndgame()
+	return game
 }

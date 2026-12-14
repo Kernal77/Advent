@@ -1,3 +1,9 @@
+// Author: Stefano Peris
+// Email: stefanoperis.github@gmail.com
+// GitHub: @Kernal77
+//
+// Original Creators: Willie Crowther and Don Woods (Colossal Cave Adventure, 1977)
+
 package main
 
 // This file implements the core object-manipulation verbs from advent.for:
@@ -29,16 +35,24 @@ type actionResult struct {
 	// Died reports that the action entered the death path at label 99.
 	Died bool
 
-	// Ended reports that the action reached the endgame exit at label 19000.
+	// Ended reports that the action reached the endgame exit at label 19000 or
+	// asked the scoring routine to finish the adventure.
 	Ended bool
+
+	// Score reports that the action reached label 8240 and the caller must run
+	// the scoring section before resuming play.
+	Score bool
 }
 
-// performAction executes one action command. Verbs implemented by later prompts
-// fall back to their ACTSPK default message, which keeps unsupported commands
-// harmless while the port is assembled incrementally.
+// performAction executes one action command. The optional words carry the
+// complete input words from the command parser; they are needed by SAY, FOO and
+// the read-in-the-dark feedback, which all echo or look up the original text.
+// Verbs implemented by later prompts fall back to their ACTSPK default message,
+// which keeps unsupported commands harmless while the port is assembled
+// incrementally.
 //
 // Ref: advent.for labels 4000, 4080, and 4090.
-func (g *Game) performAction(verb, object int) actionResult {
+func (g *Game) performAction(verb, object int, words ...string) actionResult {
 	if g.DB == nil || verb < 1 || verb > MaxActionVerbs {
 		return actionResult{NewLoc: g.Loc}
 	}
@@ -60,6 +74,44 @@ func (g *Game) performAction(verb, object int) actionResult {
 		return g.actionWave(object)
 	case VerbThrow:
 		return g.actionThrow(object)
+	case VerbSay:
+		return g.actionSay(object, words)
+	case VerbKill:
+		return g.actionAttack(verb, object, words)
+	case VerbPour:
+		return g.actionPour(object)
+	case VerbEat:
+		return g.actionEat(object)
+	case VerbDrink:
+		return g.actionDrink(object)
+	case VerbRub:
+		return g.actionRub(object)
+	case VerbQuit:
+		return g.actionQuit()
+	case VerbFind:
+		return g.actionFind(object)
+	case VerbInventory:
+		return g.actionInventory(object)
+	case VerbFeed:
+		return g.actionFeed(object)
+	case VerbFill:
+		return g.actionFill(object)
+	case VerbBlast:
+		return g.actionBlast(object)
+	case VerbFoo:
+		return g.actionFoo(firstActionWord(words))
+	case VerbBrief:
+		return g.actionBrief()
+	case VerbRead:
+		return g.actionRead(object, words)
+	case VerbBreak:
+		return g.actionBreak(object)
+	case VerbWake:
+		return g.actionWake(object)
+	case VerbScore:
+		return g.actionScore()
+	case VerbHours:
+		return g.actionHours()
 	}
 
 	g.rspeak(g.actionDefault(verb))
@@ -423,11 +475,10 @@ func (g *Game) actionThrow(object int) actionResult {
 		return actionResult{NewLoc: g.Loc}
 	}
 
-	// With no target the original falls into ATTACK; that handler is supplied
-	// by the environmental-verb layer. The bare-hands response is the closest
-	// safe stand-in until then.
-	g.rspeak(44)
-	return actionResult{NewLoc: g.Loc}
+	// With no target the original falls into ATTACK at label 9120 with the
+	// current verb still set to THROW. The bird special case there checks
+	// VERB to avoid attacking a bird with a thrown axe.
+	return g.actionAttack(VerbThrow, 0, nil)
 }
 
 // throwTreasureToTroll implements label 9178: the troll accepts the treasure

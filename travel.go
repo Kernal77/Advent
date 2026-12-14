@@ -1,3 +1,9 @@
+// Author: Stefano Peris
+// Email: stefanoperis.github@gmail.com
+// GitHub: @Kernal77
+//
+// Original Creators: Willie Crowther and Don Woods (Colossal Cave Adventure, 1977)
+
 package main
 
 // This file implements the room-to-room movement engine from advent.for labels
@@ -58,13 +64,25 @@ type MotionResult struct {
 // motion resolves one motion keyword from the current room.
 //
 // Ref: advent.for labels 8-50.
-func (g *Game) motion(k int) MotionResult {
+func (g *Game) motion(k int) (result MotionResult) {
 	newLoc := g.Loc
 	g.NewLoc = newLoc
 
 	if g.DB == nil || g.Loc < 1 || g.Loc > MaxRooms {
 		return MotionResult{NewLoc: g.Loc}
 	}
+
+	// Ref: advent.for labels 2 and 71-73 - after every motion a dwarf that has
+	// seen the player may block the intended destination.
+	defer func() {
+		result = g.checkDwarfBlock(result)
+	}()
+
+	// Ref: advent.for label 2 - the closing check runs before the dwarf check.
+	// Deferred functions run in reverse order, so this one executes first.
+	defer func() {
+		result = g.checkClosingExit(result)
+	}()
 
 	switch k {
 	case MotionNull:

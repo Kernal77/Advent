@@ -1,3 +1,9 @@
+// Author: Stefano Peris
+// Email: stefanoperis.github@gmail.com
+// GitHub: @Kernal77
+//
+// Original Creators: Willie Crowther and Don Woods (Colossal Cave Adventure, 1977)
+
 package main
 
 // This file implements the object-location layer: the TOTING, HERE, AT, LIQ,

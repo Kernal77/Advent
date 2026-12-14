@@ -1,6 +1,6 @@
-# Colossal Cave Adventure (1977) — Go 1.27+ Port
+# Colossal Cave Adventure (1977) — Go Port
 
-- **Title:** Colossal Cave Adventure (1977) — Go 1.27+ Port
+- **Title:** Colossal Cave Adventure (1977) — Go Port
 - **Original Year:** 1977
 - **Original Language:** FORTRAN IV
 - **Original Copyright:** Copyright (c) 1977, Willie Crowther and Don Woods (Original Colossal Cave Adventure)
@@ -124,6 +124,9 @@ are the foundation for the remaining gameplay modules:
 | `inventory.go` | Object queries and placement helpers (`toting`, `here`, `at`, `carry`, `drop`, `move`, `juggle`, `dstroy`) |
 | `travel.go` | Room-to-room movement, conditional exits, `BACK`/`LOOK`/`CAVE`, and special travel rules 301–303 |
 | `verbs_objects.go` | Core object and mechanism verbs: `TAKE`, `DROP`, `THROW`, `OPEN`, `LOCK`, `LIGHT`, `EXTINGUISH`, and `WAVE` |
+| `ai.go` | Dwarf and pirate AI: activation, wandering, pursuit, knife combat, theft, and retreat blocking |
+| `lamp_hints.go` | Brass lantern lifecycle, darkness pit-fall hazards, and the progressive hint system |
+| `endgame.go` | Death and reincarnation, cave-closing countdown, repository setup, and the `BLAST` endgame |
 | `advent.dat` | Embedded 350-point Crowther and Woods database |
 | `legacy/` | Original 1977 Crowther and Woods 350-point project (FORTRAN source and data); historical reference only, not used by the build |
 
@@ -163,7 +166,11 @@ Travel tests cover conditional exits, `BACK` history, and the special Plover
 passage and troll-bridge rules. Object-verb tests cover bird/cage/rod
 interactions, liquids, the Ming vase and pillow, grate and chain locking, the
 clam and pearl, the lamp, the fissure bridge, and throwing the axe or a
-treasure.
+treasure. AI tests cover dwarf activation and movement, knife combat, retreat
+blocking, and pirate theft, while lamp-and-hint tests cover battery depletion,
+replacement, darkness pit falls, and hint thresholds. Endgame tests cover
+reincarnation item placement, the `CLOCK1`/`CLOCK2` transitions, repository
+construction, and the three `BLAST` outcomes.
 
 ## Biography
 
