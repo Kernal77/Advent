@@ -1,10 +1,63 @@
-# Colossal Cave Adventure (1977) — Go Port
+# Colossal Cave Adventure (1977) - Go Port
 
-- **Title:** Colossal Cave Adventure (1977) — Go Port
+## About
+
+A faithful Go port of the 350-point Crowther and Woods version of *Colossal
+Cave Adventure*, preserving the original database, message text, numeric
+identifiers, puzzles, and scoring rules.
+
+- **Title:** Colossal Cave Adventure (1977) - Go Port
 - **Original Year:** 1977
 - **Original Language:** FORTRAN IV
-- **Original Copyright:** Copyright (c) 1977, Willie Crowther and Don Woods (Original Colossal Cave Adventure)
+- **Original Copyright:** Copyright (c) 1977, Willie Crowther and Don Woods
+  (Original Colossal Cave Adventure)
 - **Port Copyright:** Copyright (c) 2026, Stefano Peris (Go port)
+- **License:** BSD 2-Clause
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Historical Background](#historical-background)
+- [Original 1977 Source Code](#original-1977-source-code)
+- [Behavioral Fidelity](#behavioral-fidelity)
+- [Requirements](#requirements)
+- [Quick Start](#quick-start)
+- [How to Play](#how-to-play)
+- [Save and Resume](#save-and-resume)
+- [Project Architecture](#project-architecture)
+- [Testing](#testing)
+- [Development Notes](#development-notes)
+- [Project Status](#project-status)
+- [Contributing](#contributing)
+- [Biography](#biography)
+- [Acknowledgments](#acknowledgments)
+- [License](#license)
+
+## Overview
+
+*Colossal Cave Adventure* is one of the founding works of interactive fiction.
+The player explores a vast underground cave, collects treasures, solves puzzles,
+avoids dwarves and the pirate, and tries to escape with the maximum score.
+
+This repository ports the complete 350-point release to Go. The port keeps the
+original game database intact and implements the rules in Go modules organized
+around the same responsibilities as the FORTRAN source.
+
+## Features
+
+- **Faithful 350-point behavior:** messages, room descriptions, object
+  descriptions, hints, and scoring text come from the original `advent.dat`.
+- **Original identifiers:** rooms and objects keep their 1-based numbers because
+  many rules in `advent.for` refer directly to them.
+- **Self-contained executable:** the database is embedded with `//go:embed`, so
+  no external data file is needed at runtime.
+- **Complete game systems:** parser, movement, inventory, object verbs, dwarf and
+  pirate AI, lantern battery, progressive hints, cave closing, endgame,
+  reincarnation, scoring, and JSON save/resume.
+- **Deterministic tests:** randomness and time are injected through `Game`
+  fields, allowing repeatable tests with fixed values.
+- **Zero external dependencies:** only the Go standard library is used.
 
 ## Historical Background
 
@@ -24,10 +77,9 @@ than translating them into zero-based indexes, because many rules in
 
 ## Original 1977 Source Code
 
-The `legacy/` folder now contains the original Crowther and Woods Colossal Cave
-Adventure project from 1977 (the 350-point version), preserved for historical
-reference. It is the PDP-10 FORTRAN source from which this Go port derives, and
-it is included in its original form:
+The `legacy/` folder contains the original Crowther and Woods *Colossal Cave
+Adventure* project from 1977 (the 350-point version), preserved for historical
+reference. It is the PDP-10 FORTRAN source from which this Go port derives:
 
 | File | Description |
 | --- | --- |
@@ -66,14 +118,30 @@ The port targets 1:1 behavior with the FORTRAN source:
 - The Go standard library only; `go.mod` has zero external dependencies
 - No runtime data files are required: the game database is embedded in the
   executable
+- A terminal or console for interactive play
 
-## Build and Run
+## Quick Start
 
-From the repository root:
+Clone the repository and run the game directly:
+
+```bash
+git clone https://github.com/Kernal77/advent.git
+cd advent
+go run .
+```
+
+Or build a standalone executable:
 
 ```bash
 go build -o advent .
 ./advent
+```
+
+On Windows:
+
+```powershell
+go build -o advent.exe .
+.\advent.exe
 ```
 
 To resume a saved game:
@@ -82,41 +150,83 @@ To resume a saved game:
 ./advent -resume
 ```
 
-A saved game is stored locally in `savegame.json`. The database itself is always
-read from the embedded copy, so a save file contains only mutable game state.
-
 ## How to Play
 
 Commands are entered as one or two words. Only the first five letters of each
-word are significant, so `NORTHEAST` and `NE` are different words, while
-`INVENTORY` and `INVEN` are the same command.
+word are significant, so `NORTHEAST` is read as `NORTH`, while `NE` is a
+separate word; `INVENTORY` and `INVEN` are the same command.
 
-Useful commands include:
+### Command Syntax
 
-| Command | Purpose |
+```text
+VERB
+VERB OBJECT
+```
+
+Examples:
+
+```text
+TAKE LAMP
+OPEN GRATE
+THROW AXE
+SAY XYZZY
+ATTACK DWARF
+```
+
+Uppercase input is conventional but not required.
+
+### Common Commands
+
+| Category | Commands |
 | --- | --- |
-| `LOOK` | Print the full description of the current location |
-| `INVENTORY` | List the objects you are carrying |
-| `SCORE` | Show your current score and classification |
-| `SAVE` | Save the current game to `savegame.json` |
-| `QUIT` | End the adventure |
-| `BRIEF` | Suppress repeated long room descriptions |
-| `HELP` | Show general hints |
-| `INFO` | Show information about the adventure and available commands |
+| Exploration | `LOOK`, `BRIEF`, `FIND`, `HOURS` |
+| Inventory | `TAKE`/`CARRY`, `DROP`, `INVENTORY`, `FILL` |
+| Mechanisms | `OPEN`/`UNLOCK`, `LOCK`/`CLOSE`, `LIGHT`/`ON`, `EXTINGUISH`/`OFF`, `WAVE` |
+| Interaction | `ATTACK`/`KILL`, `POUR`, `EAT`, `DRINK`, `RUB`, `THROW`, `FEED`, `BREAK`, `WAKE`, `READ` |
+| Magic | `SAY`, `FEE`, `FIE`, `FOE`, `FOO` |
+| Game control | `SCORE`, `HELP`, `INFO`, `QUIT` |
 
 Movement words such as `NORTH`, `SOUTH`, `EAST`, `WEST`, `UP`, `DOWN`, and
 `ENTER` are understood, along with the special words and object names defined by
 the original database. The game responds with the same messages and puzzle
 behavior as the 1977 release.
 
+### Nice to Know
+
+- `LOOK` prints the full description of the current location.
+- `INVENTORY` lists the objects you are carrying.
+- `SCORE` shows your current score and classification.
+- `BRIEF` suppresses repeated long room descriptions.
+- `HELP` prints general hints, while `INFO` explains how to end or suspend the
+  adventure.
+- The parser keeps the full word for error messages even though vocabulary
+  matching uses only the first five letters.
+
+## Save and Resume
+
+The resume flag loads `savegame.json` from the current directory:
+
+```bash
+./advent -resume
+```
+
+A save file is a plain JSON snapshot of the mutable `Game` state. The immutable
+database tables are always rebuilt from the embedded `advent.dat`, so saves do
+not duplicate the original game data. Persistence is implemented by
+`saveGame`/`loadGame` in `scoring_save.go`; the original `SUSPEND`, `PAUSE`, and
+`SAVE` vocabulary entries are preserved in the game database.
+
+The save file is written with readable indentation, which makes it convenient
+for debugging and inspection.
+
 ## Project Architecture
 
 The port is organized into focused files. The database parser and output engine
-are the foundation for the remaining gameplay modules:
+are the foundation for the gameplay modules:
 
 | File | Responsibility |
 | --- | --- |
-| `main.go` | Program entry point, embedded database loading, and startup table summary |
+| `main.go` | Program entry point, command-line flags, embedded database loading, and the interactive turn loop |
 | `models.go` | Core data structures, constants, and mutable `Game` state |
 | `parser_dat.go` | Parser for all 12 sections of `advent.dat` and initial object setup |
 | `io.go` | Output engine: `speak`, `rspeak`, `pspeak`, `mspeak`, and room description selection |
@@ -124,16 +234,19 @@ are the foundation for the remaining gameplay modules:
 | `inventory.go` | Object queries and placement helpers (`toting`, `here`, `at`, `carry`, `drop`, `move`, `juggle`, `dstroy`) |
 | `travel.go` | Room-to-room movement, conditional exits, `BACK`/`LOOK`/`CAVE`, and special travel rules 301–303 |
 | `verbs_objects.go` | Core object and mechanism verbs: `TAKE`, `DROP`, `THROW`, `OPEN`, `LOCK`, `LIGHT`, `EXTINGUISH`, and `WAVE` |
+| `verbs_world.go` | Environmental, informational, and magic verbs: `ATTACK`, `POUR`, `EAT`, `DRINK`, `RUB`, `FEED`, `FILL`, `SAY`, `FEE`/`FIE`/`FOE`/`FOO`, `FIND`, `INVENTORY`, `BRIEF`, `READ`, `BREAK`, `WAKE`, `QUIT`, `SCORE`, and `HOURS` |
 | `ai.go` | Dwarf and pirate AI: activation, wandering, pursuit, knife combat, theft, and retreat blocking |
 | `lamp_hints.go` | Brass lantern lifecycle, darkness pit-fall hazards, and the progressive hint system |
 | `endgame.go` | Death and reincarnation, cave-closing countdown, repository setup, and the `BLAST` endgame |
+| `scoring_save.go` | Final 350-point scoring, closing bonuses, and JSON save/resume |
 | `advent.dat` | Embedded 350-point Crowther and Woods database |
+| `advent_test.go` | Consolidated test suite with all game tests and test helpers |
+| `dev/` | Development artifacts: exported database JSON and original credits |
 | `legacy/` | Original 1977 Crowther and Woods 350-point project (FORTRAN source and data); historical reference only, not used by the build |
 
-The remaining gameplay layers follow the same incremental organization: the
-`verbs_*.go` files for the remaining action verbs, `ai.go` for dwarves and the
-pirate, `lamp_hints.go` for the lamp and hints, `endgame.go` for the closing
-sequence, and `scoring_save.go` for scoring and save/resume.
+The gameplay layers follow the same incremental organization as the original
+program: parsing, travel, inventory, object manipulation, environmental verbs,
+AI, lamp and hints, endgame, and scoring.
 
 ### Self-Contained Binary Design
 
@@ -150,40 +263,139 @@ the working directory or on a separately distributed data file.
 
 ## Testing
 
-The project uses only the Go standard library test framework:
+The project uses only the Go standard library test framework. All tests are
+consolidated in the single file `advent_test.go`, which contains 125 test
+functions plus shared helpers.
+
+Run the complete suite:
 
 ```bash
 go test ./...
 ```
 
-Parser tests verify the section counts, room and object descriptions, travel
-encoding, forced-motion rooms, two-sided objects, hints, player classes, and the
-initial treasure count. Output tests verify message layout, blank-line handling,
-silent messages, random and magic messages, object property messages, and the
-long/short room-description selection rule. Command and inventory tests cover
-vocabulary parsing, object lists, carrying limits, liquids, and darkness.
-Travel tests cover conditional exits, `BACK` history, and the special Plover
-passage and troll-bridge rules. Object-verb tests cover bird/cage/rod
-interactions, liquids, the Ming vase and pillow, grate and chain locking, the
-clam and pearl, the lamp, the fissure bridge, and throwing the axe or a
-treasure. AI tests cover dwarf activation and movement, knife combat, retreat
-blocking, and pirate theft, while lamp-and-hint tests cover battery depletion,
-replacement, darkness pit falls, and hint thresholds. Endgame tests cover
-reincarnation item placement, the `CLOCK1`/`CLOCK2` transitions, repository
-construction, and the three `BLAST` outcomes.
+Useful variants:
+
+```bash
+go test -v ./...                 # verbose output
+go test -run TestTake ./...      # run matching tests
+go test -cover ./...             # coverage summary
+go vet ./...                     # static checks
+gofmt -l .                       # list unformatted files
+```
+
+The suite covers:
+
+- database section counts, room and object descriptions, travel encoding,
+  forced-motion rooms, two-sided objects, hints, player classes, and the initial
+  treasure count;
+- message layout, blank-line handling, silent messages, random and magic
+  messages, object property messages, and long/short room-description selection;
+- vocabulary parsing, object lists, carrying limits, liquids, darkness, and
+  parser feedback;
+- conditional exits, `BACK` history, the Plover passage, and troll-bridge rules;
+- bird/cage/rod interactions, liquids, the Ming vase and pillow, grate and chain
+  locking, the clam and pearl, the lamp, the fissure bridge, and throwing the
+  axe or a treasure;
+- dwarf activation and movement, knife combat, retreat blocking, and pirate
+  theft;
+- lantern battery depletion, replacement, darkness pit falls, and hint
+  thresholds;
+- reincarnation item placement, the `CLOCK1`/`CLOCK2` transitions, repository
+  construction, and the three `BLAST` outcomes;
+- scoring calculation and save/resume round trips.
+
+## Development Notes
+
+- Room and object numbers intentionally remain 1-based. Do not "normalize" them
+  to Go slice indexes unless the corresponding rule is also rewritten.
+- Original FORTRAN labels and subroutine names are cited in comments wherever a
+  rule is ported. This makes each behavior auditable against
+  `legacy/advent.for`.
+- Randomness and time are provided through `Game` fields so tests can inject
+  deterministic values instead of relying on wall-clock time.
+- The embedded database is parsed into typed tables at startup; gameplay code
+  reads those tables instead of reparsing text.
+- The project has no external dependencies. Keep it that way unless there is a
+  compelling reason to add one.
+
+Before submitting changes, run:
+
+```bash
+gofmt -w .
+go vet ./...
+go test ./...
+```
+
+## Project Status
+
+- The project builds successfully with Go 1.27.
+- `go vet ./...` reports no issues.
+- `gofmt -l .` reports no unformatted files.
+- All 125 tests pass.
+- The core systems of the original 350-point adventure are implemented:
+  parsing, travel, inventory, object verbs, world verbs, AI, lamp and hints,
+  endgame, scoring, and save/resume.
+- The CLI in `main.go` is deliberately small: it delegates parsing, movement,
+  actions, and scoring to the same functions exercised by the test suite.
+
+## Contributing
+
+Contributions that improve fidelity to the 1977 FORTRAN source are welcome.
+
+1. Fork the repository.
+2. Create a focused branch for your change.
+3. Add or update tests in `advent_test.go`.
+4. Run `gofmt -w .`, `go vet ./...`, and `go test ./...`.
+5. Open a pull request describing the original behavior or FORTRAN label being
+   ported.
+
+When changing game behavior, cite the relevant `advent.for` label or the
+corresponding `advent.dat` entry in the commit message or pull request.
 
 ## Biography
 
-- **Author:** Stefano Peris
-- **Email:** stefanoperis.github@gmail.com
-- **GitHub:** [@Kernal77](https://github.com/Kernal77)
+```text
++-----------------------------------------+
+|  Author: Stefano Peris                  |
+|  Email:  stefanoperis.github@gmail.com  |
+|  GitHub: https://github.com/Kernal77    |
++-----------------------------------------+
+```
 
-Passionate about computing since 1984, I took my first steps with my very first computer, a Commodore 64 that my father gave me for Christmas that year. That is where I started writing my first BASIC listings, copying them from the specialized magazines of the time and discovering the thrill of bringing a machine to life line by line. I later moved on to the Commodore Amiga 500 and then to my first 80386 PC, where I learned QBasic included in MS-DOS and, later on, Pascal. Around 2002, I began studying the C language (starting with C99) to experiment with small educational projects and gain a deeper understanding of how programs and systems truly work.
+Passionate about computing since 1984, I took my first steps with my very first
+computer, a Commodore 64 that my father gave me for Christmas that year. That is
+where I started writing my first BASIC listings, copying them from the
+specialized magazines of the time and discovering the thrill of bringing a
+machine to life line by line. I later moved on to the Commodore Amiga 500 and
+then to my first 80386 PC, where I learned QBasic included in MS-DOS and, later
+on, Pascal. Around 2002, I began studying the C language (starting with C99) to
+experiment with small educational projects and gain a deeper understanding of
+how programs and systems truly work.
 
-Over the years, I have broadened my technical background through continuous study, hands-on experimentation, and research into Unix and Linux systems, pairing C with the regular use of languages such as Python, Lua, Go, C#, and JavaScript. I enjoy dedicating my time to game development, retrogaming, and retrocomputing, exploring open-source libraries and frameworks to recreate classic atmospheres, mechanics, and sensations using modern tools.
+Over the years, I have broadened my technical background through continuous
+study, hands-on experimentation, and research into Unix and Linux systems,
+pairing C with the regular use of languages such as Python, Lua, Go, C#, and
+JavaScript. I enjoy dedicating my time to game development, retrogaming, and
+retrocomputing, exploring open-source libraries and frameworks to recreate
+classic atmospheres, mechanics, and sensations using modern tools.
 
-For years, GitHub has been my second home: I pour passion, attention to detail, and constant dedication into my repositories, sharing experiments, tools, and projects born from the desire to build and keep learning without ever stopping. For me, programming remains first and foremost a journey of discovery, where every project is an opportunity to dive deeper, organize ideas, and leave behind something useful and well-crafted.
+For years, GitHub has been my second home: I pour passion, attention to detail,
+and constant dedication into my repositories, sharing experiments, tools, and
+projects born from the desire to build and keep learning without ever stopping.
+For me, programming remains first and foremost a journey of discovery, where
+every project is an opportunity to dive deeper, organize ideas, and leave behind
+something useful and well-crafted.
+
+## Acknowledgments
+
+- **Willie Crowther** and **Don Woods** for creating *Colossal Cave Adventure*
+  and preserving one of the most influential works in interactive fiction.
+- The original 1977 FORTRAN IV source and data files, kept in `legacy/` for
+  historical reference and behavioral cross-checking.
+- The retrogaming and interactive-fiction communities that continue to study,
+  document, and celebrate these early games.
 
 ## License
 
-This project is distributed under the **BSD-2-Clause license**. See the [LICENSE](LICENSE) file for the full text.
+This project is distributed under the **BSD-2-Clause license**. See the
+[LICENSE](LICENSE) file for the full text.
